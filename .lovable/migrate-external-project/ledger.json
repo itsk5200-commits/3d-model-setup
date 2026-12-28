@@ -1,0 +1,13 @@
+[
+  {"capability":"code","source":"uploaded archive the-fridge-first-main.zip: TanStack Start + React Three Fiber game (single route /), rules in src/game/sim, vitest tests","outcome":"migrate","status":"pending","next_action":"verify build and tests"},
+  {"capability":"3d model assets","source":"GitHub itsk5200-commits/models (rooms, elise_v2); elise_v2_b, elise_v2_c (same models with WebP textures), closet_scene.glb, fridge_scene.glb and the three outfit pictures fetched from the earlier project's storage; cut_01.glb and cut_02.glb are unreferenced sources of the two clip scenes","outcome":"migrate","status":"pending","next_action":"upload to this project's storage and verify in the browser"},
+  {"capability":"schema","source":"none detected","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"records","source":"none detected","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"auth identities","source":"none detected","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"authorization","source":"none detected","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"external providers","source":"none detected; Google Fonts link only","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"public endpoints, callbacks, webhooks","source":"none","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"schedules","source":"none detected","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"secrets","source":"none required","outcome":"not applicable","status":"verified","next_action":null},
+  {"capability":"verification","source":"build, unit tests and the running game in the sandbox browser","outcome":"verify","status":"pending","next_action":"run checks"}
+]
