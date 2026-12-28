@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Game } from "@/game/Game";
+import { TitleScreen } from "@/game/TitleScreen";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -13,5 +15,10 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Game,
+  component: Home,
 });
+
+function Home() {
+  const [playing, setPlaying] = useState(false);
+  return playing ? <Game /> : <TitleScreen onPlay={() => setPlaying(true)} />;
+}

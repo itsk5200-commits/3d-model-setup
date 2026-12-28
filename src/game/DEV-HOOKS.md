@@ -1,5 +1,7 @@
 # Dev hooks (dev builds only)
 
+- The app opens on the title screen (`[data-testid=title-screen]`, `data-scene-ready` once drawn). Click `[data-testid=play]` before testing the game; `[data-testid=options]` opens the controls panel.
+
 - `[data-scene-ready]` on the game wrapper: set once the room and character have drawn.
 - `window.__game`: `{ state, model, mixer, jiggle }` — `state` is the live game state (player, keys, camYaw, camPitch), `model` the character's cloned scene, `mixer` her AnimationMixer.
 - `state.camDist`: camera distance, changed by the mouse wheel.
