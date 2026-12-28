@@ -12,6 +12,7 @@ import bedroomModel from "@/assets/models/bedroom.glb.asset.json";
 import livingRoomModel from "@/assets/models/living_room.glb.asset.json";
 import washroomModel from "@/assets/models/washroom.glb.asset.json";
 import storeModel from "@/assets/models/store.glb.asset.json";
+import cashierModel from "@/assets/models/cashier.glb.asset.json";
 import { addJiggleBones, stepJiggle } from "./jiggle";
 import { FridgeScene, frameFridgeScene } from "./FridgeScene";
 import { ClosetScene, frameClosetScene } from "./ClosetScene";
@@ -34,16 +35,22 @@ import { ROOM_SCALE, type RoomId } from "./sim/collision";
 import { DOOR_HOLD_SECONDS, canUseDoor, createDoorHold, doorAt, goThroughDoor, stepDoorHold, type DoorHold } from "./sim/door";
 import { SPAWN, createPlayer, stepPlayer, type PlayerState } from "./sim/player";
 import {
+  CASHIER,
   FRIDGE,
+  RAMEN,
   type DialogueLine,
   advanceDialogue,
   arriveIn,
   canChangeClothes,
   canCheckFridge,
+  canGetFood,
+  canPay,
   changeClothes,
   checkFridge,
   createStory,
   currentLine,
+  getFood,
+  payCashier,
   refuseCloset,
   refuseGoingOut,
   stepFridgeScene,
@@ -68,6 +75,10 @@ const OUTFIT_LOOKS: Record<OutfitId, CharacterLook> = {
   casual: { ...DEFAULT_LOOK, url: eliseCasualModel.url },
   swimsuit: { ...DEFAULT_LOOK, url: eliseSwimsuitModel.url },
 };
+// The cashier's file is like hers: 1 unit tall, feet at y = 0, facing +X. He is turned to face -X, over the counter.
+const CASHIER_HEIGHT = 1.75;
+const CASHIER_FACING = Math.PI;
+const MARK_COLOR = "#8fd8ff"; // the light blue floor mark at the ramen shelf
 const WALK_AS_RUN_RATE = 1.8; // a model without a running clip plays its walk this much faster
 const CAM_FOV = 58;
 const CAM_DISTANCE = 2.9;
@@ -152,6 +163,9 @@ interface GameState {
   story: Story;
   /** True while she stands at the closed closet and nobody is talking. */
   nearCloset: boolean;
+  /** True while she stands at the ramen shelf, or at the counter with her food. */
+  nearRamen: boolean;
+  nearCashier: boolean;
   /** The closet clips and the outfit she picked. */
   closet: Closet;
   /** The bedroom's closed closet, hidden while the clips show their own. */
@@ -163,7 +177,7 @@ interface GameState {
   snapCamera: boolean;
   /** The living room's closed fridge, hidden while the clip shows its own. */
   fridge: THREE.Object3D | null;
-  loaded: { bedroom: boolean; living: boolean; washroom: boolean; store: boolean; player: boolean; fridgeScene: boolean; closetScene: boolean };
+  loaded: { bedroom: boolean; living: boolean; washroom: boolean; store: boolean; player: boolean; cashier: boolean; fridgeScene: boolean; closetScene: boolean };
 }
 
 useGLTF.preload(eliseModel.url);
@@ -173,6 +187,7 @@ useGLTF.preload(bedroomModel.url);
 useGLTF.preload(livingRoomModel.url);
 useGLTF.preload(washroomModel.url);
 useGLTF.preload(storeModel.url);
+useGLTF.preload(cashierModel.url);
 
 function Room({ game, room, visible }: { game: GameState; room: RoomId; visible: boolean }) {
   const { scene } = useGLTF(ROOM_MODELS[room]);
@@ -185,6 +200,45 @@ function Room({ game, room, visible }: { game: GameState; room: RoomId; visible:
     game.loaded[room] = true;
   }, [scene, game, room]);
   return <primitive object={scene} scale={ROOM_SCALE} position-y={-ROOM_DROP[room]} visible={visible} />;
+}
+
+function Cashier({ game, visible }: { game: GameState; visible: boolean }) {
+  const { scene, animations } = useGLTF(cashierModel.url);
+  const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene]);
+  useLayoutEffect(() => {
+    scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.frustumCulled = false; // skinned bounds do not follow the animation
+      }
+    });
+    const idle = animations[0];
+    if (idle) mixer.clipAction(idle).play();
+    game.loaded.cashier = true;
+    return () => {
+      mixer.stopAllAction();
+    };
+  }, [scene, animations, mixer, game]);
+  useFrame((_, delta) => {
+    if (visible) mixer.update(Math.min(delta, 0.05));
+  });
+  return (
+    <group position={[CASHIER.stand.x, 0, CASHIER.stand.z]} rotation-y={CASHIER_FACING} visible={visible}>
+      <primitive object={scene} scale={CASHIER_HEIGHT} />
+    </group>
+  );
+}
+
+/** The light blue mark on the floor at the ramen shelf, gone once she has taken the ramen. */
+function RamenMark({ visible }: { visible: boolean }) {
+  const { minX, maxX, minZ, maxZ } = RAMEN.mark;
+  return (
+    <mesh position={[(minX + maxX) / 2, 0.006, (minZ + maxZ) / 2]} rotation-x={-Math.PI / 2} visible={visible}>
+      <planeGeometry args={[maxX - minX, maxZ - minZ]} />
+      <meshBasicMaterial color={MARK_COLOR} transparent opacity={0.85} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
 }
 
 function Player({ game, outfit }: { game: GameState; outfit: OutfitId }) {
@@ -359,7 +413,9 @@ function Stepper({
     const door = doorAt(p.room, p.x, p.z);
     const fridge = !door && canCheckFridge(game.story, p.room, p.x, p.z);
     const closet = !door && !fridge && !locked && canOpenCloset(game.closet, p.room, p.x, p.z);
-    const target = door ? door.icon : fridge ? FRIDGE.icon : closet ? CLOSET.icon : null;
+    const ramen = !door && !locked && canGetFood(game.story, p.room, p.x, p.z);
+    const cashier = !door && !locked && canPay(game.story, p.room, p.x, p.z);
+    const target = door ? door.icon : fridge ? FRIDGE.icon : closet ? CLOSET.icon : ramen ? RAMEN.icon : cashier ? CASHIER.icon : null;
     const near = target !== null;
     const icon = doorIcon.current;
     if (icon) {
@@ -380,6 +436,8 @@ function Stepper({
     game.nearDoor = door !== null;
     game.nearFridge = fridge;
     game.nearCloset = closet;
+    game.nearRamen = ramen;
+    game.nearCashier = cashier;
 
     // Only doors take time: hold E to fill the bar on the prompt, and the door opens when it is full.
     const pressing = k.has("KeyE") && !locked;
@@ -390,7 +448,7 @@ function Stepper({
       fillShown.current = fill;
     }
 
-    if (game.loaded.bedroom && game.loaded.living && game.loaded.washroom && game.loaded.store && game.loaded.player && game.loaded.fridgeScene && game.loaded.closetScene && frames.current < 3) {
+    if (game.loaded.bedroom && game.loaded.living && game.loaded.washroom && game.loaded.store && game.loaded.player && game.loaded.cashier && game.loaded.fridgeScene && game.loaded.closetScene && frames.current < 3) {
       frames.current += 1;
       if (frames.current === 3) onReady();
     }
@@ -448,13 +506,15 @@ export function Game() {
       nearFridge: false,
       story: createStory(),
       nearCloset: false,
+      nearRamen: false,
+      nearCashier: false,
       closet: createCloset(),
       wardrobe: null,
       doorHold: createDoorHold(),
       travelling: false,
       snapCamera: true,
       fridge: null,
-      loaded: { bedroom: false, living: false, washroom: false, store: false, player: false, fridgeScene: false, closetScene: false },
+      loaded: { bedroom: false, living: false, washroom: false, store: false, player: false, cashier: false, fridgeScene: false, closetScene: false },
     }),
     [],
   );
@@ -494,6 +554,20 @@ export function Game() {
         const p = game.player;
         if (checkFridge(game.story, p.room, p.x, p.z)) {
           game.keys.clear();
+          setQuests(game.story.quests.map((q) => ({ ...q })));
+        }
+        return;
+      }
+      if (e.code === "KeyE" && !e.repeat && (game.nearRamen || game.nearCashier) && !game.travelling) {
+        const p = game.player;
+        let talking = getFood(game.story, p.room, p.x, p.z);
+        if (!talking && payCashier(game.story, p.room, p.x, p.z)) {
+          p.yaw = Math.PI / 2; // she turns to the cashier
+          talking = true;
+        }
+        if (talking) {
+          game.keys.clear();
+          setLine(currentLine(game.story));
           setQuests(game.story.quests.map((q) => ({ ...q })));
         }
         return;
@@ -554,6 +628,7 @@ export function Game() {
     };
   }, [ready, line]);
   const shown = line && typed.line === line ? typed.n : 0;
+  const ramenWaiting = quests.some((q) => q.id === "food" && !q.done);
 
   const [closetOpen, setClosetOpen] = useState(false);
   const [outfit, setOutfit] = useState<OutfitId>(game.closet.outfit);
@@ -700,6 +775,10 @@ export function Game() {
         <Suspense fallback={null}>
           <Room game={game} room="store" visible={room === "store" || !ready} />
         </Suspense>
+        <Suspense fallback={null}>
+          <Cashier game={game} visible={room === "store" || !ready} />
+        </Suspense>
+        <RamenMark visible={(room === "store" && ramenWaiting) || !ready} />
         <Suspense fallback={null}>
           <Player game={game} outfit={outfit} />
         </Suspense>

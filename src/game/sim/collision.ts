@@ -5,6 +5,7 @@ import bedroomGrid from "./roomGrid.json";
 import livingGrid from "./livingRoomGrid.json";
 import washroomGrid from "./washroomGrid.json";
 import storeGrid from "./storeGrid.json";
+import { CASHIER } from "./story";
 
 export type RoomId = "bedroom" | "living" | "washroom" | "store";
 
@@ -22,8 +23,15 @@ export function isBlocked(x: number, z: number, room: RoomId = "bedroom"): boole
   return grid.rows[cz]?.charCodeAt(cx) === 49; // "1"
 }
 
-/** True when a circle of the given radius touches any blocked cell of the room. */
+/** People standing in a room: not part of the room model, so not in its grid. */
+const PEOPLE: Partial<Record<RoomId, { x: number; z: number; radius: number }[]>> = {
+  // The cashier behind the checkout counter.
+  store: [{ x: CASHIER.stand.x, z: CASHIER.stand.z, radius: 0.22 }],
+};
+
+/** True when a circle of the given radius touches any blocked cell of the room, or a person in it. */
 export function circleBlocked(x: number, z: number, radius: number, room: RoomId = "bedroom"): boolean {
+  if (PEOPLE[room]?.some((o) => Math.hypot(x - o.x, z - o.z) < radius + o.radius)) return true;
   const reach = radius + CELL * 0.5;
   for (let dz = -radius; dz <= radius + 1e-6; dz += CELL) {
     for (let dx = -radius; dx <= radius + 1e-6; dx += CELL) {

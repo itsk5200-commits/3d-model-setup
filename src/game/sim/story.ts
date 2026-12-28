@@ -24,13 +24,25 @@ export const CLOSET_REFUSAL_LINES: DialogueLine[] = [
 export const GOING_OUT_REFUSAL_LINES: DialogueLine[] = [
   { speaker: "Elise", text: "I can't go out wearing this" },
 ];
+/** What she says at the instant ramen shelf. */
+export const RAMEN_LINES: DialogueLine[] = [{ speaker: "Elise", text: "Ah, guess I'll get some instant ramen" }];
+/** Paying at the cash register. */
+export const CASHIER_LINES: DialogueLine[] = [
+  { speaker: "Cashier", text: "Oh Elise, instant ramen again?" },
+  { speaker: "Elise", text: "Yep, put it on his bill" },
+  { speaker: "Cashier", text: "Sure will" },
+];
 /** The quest the opening dialogue hands out. */
 export const FRIDGE_QUEST = "Check the fridge";
 /** The quests she gets once she has talked at the fridge. */
 export const CLOTHES_QUEST = "Change your clothes";
 export const STORE_QUEST = "Get to the store";
+/** The quests she gets on walking into the store, and the one after she has paid. */
+export const FOOD_QUEST = "Get some food";
+export const PAY_QUEST = "Pay at the cash register";
+export const HOME_QUEST = "Go back home";
 
-export type QuestId = "fridge" | "clothes" | "store";
+export type QuestId = "fridge" | "clothes" | "store" | "food" | "pay" | "home";
 export interface Quest {
   id: QuestId;
   title: string;
@@ -64,7 +76,8 @@ export function currentLine(s: Story): DialogueLine | null {
 /**
  * Show the next line; after the last one the dialogue closes and the fridge clip gives
  * way to the playable character. The opening hands out "Check the fridge"; her lines at
- * the fridge replace it with "Change your clothes" and "Get to the store".
+ * the fridge replace it with "Change your clothes" and "Get to the store"; paying at the
+ * cash register replaces the store quests with "Go back home".
  */
 export function advanceDialogue(s: Story): void {
   if (s.line === null) return;
@@ -81,6 +94,8 @@ export function advanceDialogue(s: Story): void {
       { id: "clothes", title: CLOTHES_QUEST, done: false },
       { id: "store", title: STORE_QUEST, done: false },
     ];
+  } else if (s.script === CASHIER_LINES) {
+    s.quests = [{ id: "home", title: HOME_QUEST, done: false }];
   }
 }
 
@@ -120,11 +135,88 @@ export function refuseGoingOut(s: Story): boolean {
   return true;
 }
 
-/** She walked into a room. Arriving in the store finishes "Get to the store"; true on that arrival. */
+/**
+ * She walked into a room. First arriving in the store replaces "Get to the store" with
+ * "Get some food" and "Pay at the cash register"; arriving in the living room finishes
+ * "Go back home". Returns true when the quests change.
+ */
 export function arriveIn(s: Story, room: RoomId): boolean {
-  const quest = findQuest(s, "store");
-  if (room !== "store" || !quest || quest.done) return false;
+  if (room === "store" && findQuest(s, "store")) {
+    s.quests = [
+      { id: "food", title: FOOD_QUEST, done: false },
+      { id: "pay", title: PAY_QUEST, done: false },
+    ];
+    return true;
+  }
+  const home = findQuest(s, "home");
+  if (room === "living" && home && !home.done) {
+    home.done = true;
+    return true;
+  }
+  return false;
+}
+
+/** A spot in a room that answers one press of E. */
+export interface Spot {
+  room: RoomId;
+  zone: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /** Where the prompt floats. */
+  icon: { x: number; y: number; z: number };
+}
+
+function inSpot(spot: Spot, room: RoomId, x: number, z: number): boolean {
+  const { minX, maxX, minZ, maxZ } = spot.zone;
+  return room === spot.room && x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+}
+
+/** The instant ramen: the floor along the store's back shelves, marked in light blue. */
+export const RAMEN = {
+  room: "store" as RoomId,
+  /** The marked floor. */
+  mark: { minX: 2.85, maxX: 4.16, minZ: -3.05, maxZ: -2.88 },
+  // The shelf stops her a little short of or past the mark's back edge, so the zone reaches into it.
+  zone: { minX: 2.85, maxX: 4.16, minZ: -3.15, maxZ: -2.88 },
+  icon: { x: 3.5, y: 1.15, z: -3.3 },
+};
+
+/** The cashier behind the checkout counter, and where Elise stands to talk to him. */
+export const CASHIER = {
+  room: "store" as RoomId,
+  stand: { x: 4.85, z: 2.21 },
+  // The counter stops her just past 2.7, so the zone reaches a little further than that.
+  zone: { minX: 2.6, maxX: 2.8, minZ: 1.71, maxZ: 2.91 },
+  icon: { x: 4.75, y: 1.45, z: 2.21 },
+};
+
+export function canGetFood(s: Story, room: RoomId, x: number, z: number): boolean {
+  const quest = findQuest(s, "food");
+  return s.line === null && !!quest && !quest.done && inSpot(RAMEN, room, x, z);
+}
+
+/** One press of E at the shelf: she takes the ramen and says so. */
+export function getFood(s: Story, room: RoomId, x: number, z: number): boolean {
+  const quest = findQuest(s, "food");
+  if (!quest || !canGetFood(s, room, x, z)) return false;
   quest.done = true;
+  s.script = RAMEN_LINES;
+  s.line = 0;
+  return true;
+}
+
+/** The cashier answers only once she has her food. */
+export function canPay(s: Story, room: RoomId, x: number, z: number): boolean {
+  const food = findQuest(s, "food");
+  const pay = findQuest(s, "pay");
+  return s.line === null && !!food?.done && !!pay && !pay.done && inSpot(CASHIER, room, x, z);
+}
+
+/** One press of E at the counter: she pays, and the two of them talk. */
+export function payCashier(s: Story, room: RoomId, x: number, z: number): boolean {
+  const quest = findQuest(s, "pay");
+  if (!quest || !canPay(s, room, x, z)) return false;
+  quest.done = true;
+  s.script = CASHIER_LINES;
+  s.line = 0;
   return true;
 }
 

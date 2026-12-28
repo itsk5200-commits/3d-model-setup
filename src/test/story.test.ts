@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { circleBlocked } from "@/game/sim/collision";
-import { PLAYER_RADIUS } from "@/game/sim/player";
+import { PLAYER_RADIUS, createPlayer, stepPlayer } from "@/game/sim/player";
 import {
   advanceDialogue,
   arriveIn,
   canChangeClothes,
   canCheckFridge,
+  canGetFood,
+  canPay,
   changeClothes,
   checkFridge,
   createStory,
   currentLine,
+  getFood,
+  payCashier,
   refuseCloset,
   refuseGoingOut,
   stepFridgeScene,
@@ -163,7 +167,7 @@ describe("getting to the store", () => {
     expect(s.quests.map((q) => q.id)).toEqual(["fridge"]);
   });
 
-  it("finishes \"Get to the store\" when she arrives in the store, and nowhere else", () => {
+  it("swaps \"Get to the store\" for the two store quests when she arrives, and nowhere else", () => {
     const s = createStory();
     while (s.line !== null) advanceDialogue(s);
     checkFridge(s, "living", 2, -3.6);
@@ -171,7 +175,82 @@ describe("getting to the store", () => {
     while (currentLine(s)) advanceDialogue(s);
     expect(arriveIn(s, "bedroom")).toBe(false);
     expect(arriveIn(s, "store")).toBe(true);
-    expect(s.quests.find((q) => q.id === "store")?.done).toBe(true);
+    expect(s.quests).toEqual([
+      { id: "food", title: "Get some food", done: false },
+      { id: "pay", title: "Pay at the cash register", done: false },
+    ]);
+    // coming back later does not start them over
     expect(arriveIn(s, "store")).toBe(false);
+  });
+});
+
+describe("shopping in the store", () => {
+  const inStore = () => {
+    const s = createStory();
+    while (s.line !== null) advanceDialogue(s);
+    checkFridge(s, "living", 2, -3.6);
+    stepFridgeScene(s, 3.4);
+    while (currentLine(s)) advanceDialogue(s);
+    arriveIn(s, "store");
+    return s;
+  };
+  /** Walk from a free spot with one direction held until something stops her. */
+  const walkInto = (x: number, z: number, camYaw: number) => {
+    const p = { ...createPlayer(), room: "store" as const, x, z };
+    for (let i = 0; i < 200; i++) stepPlayer(p, { fwd: 1, strafe: 0 }, camYaw, 0.016);
+    return p;
+  };
+
+  it("takes the ramen at the marked floor, with her line", () => {
+    const s = inStore();
+    expect(getFood(s, "store", 3.5, -2.5)).toBe(false);
+    expect(getFood(s, "living", 3.5, -2.95)).toBe(false);
+    expect(getFood(s, "store", 3.5, -2.95)).toBe(true);
+    expect(currentLine(s)).toEqual({ speaker: "Elise", text: "Ah, guess I'll get some instant ramen" });
+    expect(s.quests.find((q) => q.id === "food")?.done).toBe(true);
+    advanceDialogue(s);
+    expect(canGetFood(s, "store", 3.5, -2.95)).toBe(false);
+  });
+
+  it("talks to the cashier only with the food, then asks her to go home", () => {
+    const s = inStore();
+    expect(payCashier(s, "store", 2.65, 2.2)).toBe(false);
+    getFood(s, "store", 3.5, -2.95);
+    advanceDialogue(s);
+    expect(payCashier(s, "store", 2.0, 2.2)).toBe(false);
+    expect(payCashier(s, "store", 2.65, 2.2)).toBe(true);
+    const said = [];
+    while (currentLine(s)) {
+      expect(s.quests.map((q) => q.id)).toEqual(["food", "pay"]);
+      said.push(`${currentLine(s)?.speaker}: ${currentLine(s)?.text}`);
+      advanceDialogue(s);
+    }
+    expect(said).toEqual([
+      "Cashier: Oh Elise, instant ramen again?",
+      "Elise: Yep, put it on his bill",
+      "Cashier: Sure will",
+    ]);
+    expect(s.quests).toEqual([{ id: "home", title: "Go back home", done: false }]);
+    expect(canPay(s, "store", 2.65, 2.2)).toBe(false);
+    expect(arriveIn(s, "living")).toBe(true);
+    expect(s.quests).toEqual([{ id: "home", title: "Go back home", done: true }]);
+  });
+
+  it("can be played on foot: walking up to the shelf and the counter lands in both spots", () => {
+    const s = inStore();
+    // W with the camera behind her on +Z walks toward -Z; with it on -X she walks toward +X.
+    const shelf = walkInto(3.5, -2.4, 0);
+    expect(canGetFood(s, "store", shelf.x, shelf.z)).toBe(true);
+    getFood(s, "store", shelf.x, shelf.z);
+    advanceDialogue(s);
+    for (const z of [1.75, 2.2, 2.85]) {
+      const counter = walkInto(2.2, z, -Math.PI / 2);
+      expect(canPay(s, "store", counter.x, counter.z)).toBe(true);
+    }
+  });
+
+  it("does not let her walk through the cashier", () => {
+    expect(circleBlocked(4.85, 2.21, PLAYER_RADIUS, "store")).toBe(true);
+    expect(circleBlocked(5.3, 2.21, PLAYER_RADIUS, "store")).toBe(false);
   });
 });
