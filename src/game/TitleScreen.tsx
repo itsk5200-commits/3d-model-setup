@@ -59,15 +59,6 @@ function Scene({ onReady }: { onReady: () => void }) {
   return <primitive object={scene} />;
 }
 
-const CONTROLS: [string, string][] = [
-  ["W A S D / arrows", "Walk"],
-  ["Shift", "Run"],
-  ["Drag", "Look around"],
-  ["Scroll", "Zoom"],
-  ["E", "Interact and talk"],
-  ["Hold E", "Open a door"],
-];
-
 const BUTTON =
   "w-48 cursor-pointer rounded-full border-[3px] border-dialogue-accent bg-dialogue py-2.5 text-2xl font-bold text-dialogue-accent shadow-lg transition-colors hover:bg-dialogue-soft focus-visible:ring-4 focus-visible:ring-dialogue-accent/40 focus-visible:outline-hidden";
 
@@ -129,15 +120,8 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
             className="relative max-h-full w-[min(24rem,100%)] overflow-y-auto rounded-3xl border-[3px] border-dialogue-accent bg-dialogue px-6 py-5 text-dialogue-accent shadow-xl"
           >
             <h2 className="text-center text-2xl font-bold">Options</h2>
-            <h3 className="mt-3 text-[0.65rem] font-bold tracking-widest uppercase opacity-70">Controls</h3>
-            <dl className="mt-1">
-              {CONTROLS.map(([key, action]) => (
-                <div key={key} className="flex items-baseline justify-between gap-4 border-b-2 border-dialogue-soft py-1.5">
-                  <dt className="font-bold">{key}</dt>
-                  <dd className="text-right font-semibold text-dialogue-ink">{action}</dd>
-                </div>
-              ))}
-            </dl>
+            {/* Empty for now: the settings go here. */}
+            <div data-testid="options-content" className="min-h-48" />
             <button
               type="button"
               autoFocus

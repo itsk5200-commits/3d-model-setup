@@ -1,6 +1,8 @@
 import type { OutfitId } from "./closet";
 import type { RoomId } from "./collision";
 
+// Every zone here reaches 0.25 further out from its door than the doorway itself needs, so the
+// prompt shows as she walks up.
 export interface Door {
   /** The floor in front of the door where the "E" prompt appears. */
   zone: { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -17,26 +19,26 @@ export interface Door {
 export const DOORS: Record<RoomId, Door[]> = {
   bedroom: [
     {
-      zone: { minX: 1.6, maxX: 2.4, minZ: 0.95, maxZ: 1.85 },
+      zone: { minX: 1.35, maxX: 2.4, minZ: 0.95, maxZ: 1.85 },
       icon: { x: 2.37, y: 1.2, z: 1.39 },
       to: { room: "living", x: 1.9, z: -0.62, yaw: -Math.PI / 2, camYaw: 0.5 },
     },
     {
       // The green door.
-      zone: { minX: -1.51, maxX: -0.72, minZ: 1.52, maxZ: 1.75 },
+      zone: { minX: -1.51, maxX: -0.72, minZ: 1.27, maxZ: 1.75 },
       icon: { x: -1.15, y: 1.2, z: 1.97 },
       to: { room: "washroom", x: -0.08, z: 1.0, yaw: Math.PI, camYaw: -2.6 },
     },
   ],
   living: [
     {
-      zone: { minX: 1.6, maxX: 2.4, minZ: -1.1, maxZ: -0.15 },
+      zone: { minX: 1.35, maxX: 2.4, minZ: -1.1, maxZ: -0.15 },
       icon: { x: 2.5, y: 1.2, z: -0.62 },
       to: { room: "bedroom", x: 2.0, z: 1.39, yaw: -Math.PI / 2, camYaw: -2.6 },
     },
     {
       // The front door: it leads out to the store, so she has to be dressed for it.
-      zone: { minX: -1.3, maxX: -0.48, minZ: 3.82, maxZ: 4.15 },
+      zone: { minX: -1.3, maxX: -0.48, minZ: 3.57, maxZ: 4.15 },
       icon: { x: -0.89, y: 1.2, z: 4.38 },
       to: { room: "store", x: -3.6, z: 3.34, yaw: Math.PI / 2, camYaw: -Math.PI / 2 },
       wearing: "casual",
@@ -45,14 +47,14 @@ export const DOORS: Record<RoomId, Door[]> = {
   store: [
     {
       // The glazed exit door.
-      zone: { minX: -4.6, maxX: -3.4, minZ: 2.85, maxZ: 3.8 },
+      zone: { minX: -4.6, maxX: -3.15, minZ: 2.85, maxZ: 3.8 },
       icon: { x: -4.75, y: 1.2, z: 3.34 },
       to: { room: "living", x: -0.89, z: 3.95, yaw: Math.PI, camYaw: 2.8 },
     },
   ],
   washroom: [
     {
-      zone: { minX: -0.5, maxX: 0.35, minZ: 0.75, maxZ: 1.3 },
+      zone: { minX: -0.5, maxX: 0.35, minZ: 0.5, maxZ: 1.3 },
       icon: { x: -0.08, y: 1.2, z: 1.39 },
       to: { room: "bedroom", x: -1.15, z: 1.6, yaw: Math.PI, camYaw: 2.4 },
     },

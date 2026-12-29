@@ -27,7 +27,7 @@ describe("the bedroom closet", () => {
     expect(canOpenCloset(c, "bedroom", 2.09, -1.08)).toBe(true);
     expect(canOpenCloset(c, "bedroom", 1.36, -1.0)).toBe(false);
     expect(canOpenCloset(c, "bedroom", 2.1, -1.0)).toBe(false);
-    expect(canOpenCloset(c, "bedroom", 1.7, -0.94)).toBe(false);
+    expect(canOpenCloset(c, "bedroom", 1.7, -0.69)).toBe(false);
     expect(canOpenCloset(c, "living", 1.7, -1.0)).toBe(false);
     expect(circleBlocked(1.7, -1.0, PLAYER_RADIUS)).toBe(false);
   });

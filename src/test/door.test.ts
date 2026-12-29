@@ -13,13 +13,13 @@ import { PLAYER_RADIUS, createPlayer, stepPlayer } from "@/game/sim/player";
 
 describe("door prompt zone", () => {
   it("covers the floor in front of the entry door", () => {
-    expect(inDoorZone(1.6, 0.95)).toBe(true);
+    expect(inDoorZone(1.35, 0.95)).toBe(true);
     expect(inDoorZone(2.4, 1.85)).toBe(true);
     expect(inDoorZone(2.0, 1.39)).toBe(true);
   });
 
   it("is off just outside it and at the spawn point", () => {
-    expect(inDoorZone(1.59, 1.39)).toBe(false);
+    expect(inDoorZone(1.34, 1.39)).toBe(false);
     expect(inDoorZone(2.41, 1.39)).toBe(false);
     expect(inDoorZone(2.0, 0.94)).toBe(false);
     expect(inDoorZone(2.0, 1.86)).toBe(false);
@@ -82,7 +82,7 @@ describe("the green door to the washroom", () => {
     expect(inDoorZone(-1.1, 1.6)).toBe(true);
     expect(inDoorZone(-0.71, 1.6)).toBe(false);
     expect(inDoorZone(-1.52, 1.6)).toBe(false);
-    expect(inDoorZone(-1.1, 1.51)).toBe(false);
+    expect(inDoorZone(-1.1, 1.26)).toBe(false);
     expect(circleBlocked(-1.1, 1.6, PLAYER_RADIUS)).toBe(false);
   });
 
@@ -121,7 +121,7 @@ describe("the front door to the store", () => {
     expect(inDoorZone(-1.3, 4.15, "living")).toBe(true);
     expect(inDoorZone(-0.47, 4.0, "living")).toBe(false);
     expect(inDoorZone(-1.31, 4.0, "living")).toBe(false);
-    expect(inDoorZone(-0.9, 3.81, "living")).toBe(false);
+    expect(inDoorZone(-0.9, 3.56, "living")).toBe(false);
     expect(circleBlocked(-0.9, 4.0, PLAYER_RADIUS, "living")).toBe(false);
   });
 

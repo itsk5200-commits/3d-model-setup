@@ -173,9 +173,9 @@ function inSpot(spot: Spot, room: RoomId, x: number, z: number): boolean {
 export const RAMEN = {
   room: "store" as RoomId,
   /** The marked floor. */
-  mark: { minX: 2.85, maxX: 4.16, minZ: -3.05, maxZ: -2.88 },
+  mark: { minX: 2.85, maxX: 4.16, minZ: -3.05, maxZ: -2.63 },
   // The shelf stops her a little short of or past the mark's back edge, so the zone reaches into it.
-  zone: { minX: 2.85, maxX: 4.16, minZ: -3.15, maxZ: -2.88 },
+  zone: { minX: 2.85, maxX: 4.16, minZ: -3.15, maxZ: -2.63 },
   icon: { x: 3.5, y: 1.15, z: -3.3 },
 };
 
@@ -184,7 +184,7 @@ export const CASHIER = {
   room: "store" as RoomId,
   stand: { x: 4.85, z: 2.21 },
   // The counter stops her just past 2.7, so the zone reaches a little further than that.
-  zone: { minX: 2.6, maxX: 2.8, minZ: 1.71, maxZ: 2.91 },
+  zone: { minX: 2.35, maxX: 2.8, minZ: 1.71, maxZ: 2.91 },
   icon: { x: 4.75, y: 1.45, z: 2.21 },
 };
 
@@ -223,7 +223,7 @@ export function payCashier(s: Story, room: RoomId, x: number, z: number): boolea
 /** The floor in front of the fridge, in the living room's kitchen. */
 export const FRIDGE = {
   room: "living" as RoomId,
-  zone: { minX: 1.45, maxX: 2.45, minZ: -4.05, maxZ: -3.3 },
+  zone: { minX: 1.45, maxX: 2.45, minZ: -4.05, maxZ: -3.05 },
   /** Where the prompt floats: on the fridge door. */
   icon: { x: 1.96, y: 1.25, z: -4.1 },
 };

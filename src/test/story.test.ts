@@ -249,6 +249,15 @@ describe("shopping in the store", () => {
     }
   });
 
+  it("answers 0.25 further out than the spots first given", () => {
+    const s = inStore();
+    expect(canGetFood(s, "store", 3.5, -2.65)).toBe(true);
+    getFood(s, "store", 3.5, -2.65);
+    advanceDialogue(s);
+    expect(canPay(s, "store", 2.37, 2.2)).toBe(true);
+    expect(canPay(s, "store", 2.34, 2.2)).toBe(false);
+  });
+
   it("does not let her walk through the cashier", () => {
     expect(circleBlocked(4.85, 2.21, PLAYER_RADIUS, "store")).toBe(true);
     expect(circleBlocked(5.3, 2.21, PLAYER_RADIUS, "store")).toBe(false);

@@ -11,7 +11,7 @@ export type OutfitId = (typeof OUTFITS)[number]["id"];
 /** The floor in front of the bedroom closet. */
 export const CLOSET = {
   room: "bedroom" as RoomId,
-  zone: { minX: 1.37, maxX: 2.09, minZ: -1.08, maxZ: -0.95 },
+  zone: { minX: 1.37, maxX: 2.09, minZ: -1.08, maxZ: -0.7 },
   /** Where the prompt floats: on the closet doors. */
   icon: { x: 1.66, y: 1.25, z: -1.3 },
 };
